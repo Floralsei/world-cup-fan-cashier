@@ -31,19 +31,26 @@ The current build includes:
 - buyer checkout preview;
 - seller dashboard with paid/waiting orders;
 - manual payment verification flow;
-- local `/api/matches` route with seed data and a `TXLINE_API_TOKEN` integration point.
+- server-side `/api/matches` route with seed fallback and TxLINE live-data support.
 
 ## TxLINE Data Mode
 
-TxLINE's World Cup free tier requires a Solana wallet subscription registration and API token activation. Because hackathon judges should be able to test without creating wallets, the app keeps a public seed mode by default.
+TxLINE's World Cup free tier requires a Solana wallet subscription registration, a guest JWT, and API token activation. Because hackathon judges should be able to test without creating wallets, the app keeps a public seed mode by default.
 
-When a real token is available, set:
+When live credentials are available, set them server-side:
 
 ```bash
-TXLINE_API_TOKEN=your_activated_token
+TXLINE_GUEST_JWT=your_guest_jwt
+TXLINE_API_TOKEN=your_activated_api_token
+TXLINE_BASE_URL=https://txline.txodds.com
 ```
 
-Then wire `app/api/matches/route.ts` to the activated TxLINE endpoints. The route currently reports whether a token is configured and returns seed data for safe public judging.
+The route calls:
+
+- `GET /api/fixtures/snapshot` for match fixtures;
+- `GET /api/scores/snapshot/{fixtureId}` to enrich fixtures with live score snapshots when available.
+
+Both calls send `Authorization: Bearer ${TXLINE_GUEST_JWT}` and `X-Api-Token: ${TXLINE_API_TOKEN}` from the server only. If either credential is missing, or if TxLINE returns an auth/access error, the route returns seed data so the demo remains testable without exposing private credentials.
 
 ## Run Locally
 
@@ -87,6 +94,7 @@ Public repo contents to highlight:
 
 - `app/page.tsx`: runnable demo experience;
 - `app/api/matches/route.ts`: TxLINE token-ready data gateway;
+- `.env.example`: server-side TxLINE credential placeholders;
 - `README.md`: setup, demo path, and judging notes.
 
 ## Safety Boundaries

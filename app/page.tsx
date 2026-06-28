@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Rail = "USDC" | "USDT" | "Alipay";
 type MatchStatus = "Live" | "Upcoming" | "Final";
@@ -18,6 +18,11 @@ type Match = {
   demand: number;
 };
 
+type MatchesResponse = {
+  source?: string;
+  matches?: Match[];
+};
+
 type OrderStatus = "Paid" | "Waiting";
 
 type Order = {
@@ -29,7 +34,7 @@ type Order = {
   matchId: string;
 };
 
-const matches: Match[] = [
+const seedMatches: Match[] = [
   {
     id: "arg-mar",
     group: "Group A",
@@ -108,7 +113,9 @@ const initialOrders: Order[] = [
 ];
 
 export default function Home() {
-  const [selectedMatchId, setSelectedMatchId] = useState(matches[0].id);
+  const [matches, setMatches] = useState<Match[]>(seedMatches);
+  const [feedLabel, setFeedLabel] = useState("Seed feed active");
+  const [selectedMatchId, setSelectedMatchId] = useState(seedMatches[0].id);
   const [offerName, setOfferName] = useState("Match-night fan pass");
   const [amount, setAmount] = useState(18);
   const [rails, setRails] = useState<Record<Rail, boolean>>({
@@ -118,7 +125,43 @@ export default function Home() {
   });
   const [orders, setOrders] = useState<Order[]>(initialOrders);
 
-  const selectedMatch = matches.find((match) => match.id === selectedMatchId)!;
+  useEffect(() => {
+    let ignore = false;
+
+    async function loadMatches() {
+      try {
+        const response = await fetch("/api/matches", { cache: "no-store" });
+        const data = (await response.json()) as MatchesResponse;
+
+        if (!ignore && data.matches?.length) {
+          setMatches(data.matches);
+          setFeedLabel(
+            data.source === "txline-live"
+              ? "TxLINE live feed"
+              : data.source === "seed-fallback"
+                ? "Seed fallback active"
+                : "Seed feed active",
+          );
+          setSelectedMatchId((current) =>
+            data.matches?.some((match) => match.id === current)
+              ? current
+              : data.matches?.[0]?.id ?? current,
+          );
+        }
+      } catch {
+        setFeedLabel("Seed feed active");
+      }
+    }
+
+    loadMatches();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const selectedMatch =
+    matches.find((match) => match.id === selectedMatchId) ?? matches[0];
   const enabledRails = (Object.keys(rails) as Rail[]).filter((rail) => rails[rail]);
   const slug = `${selectedMatch.home.slice(0, 3)}-${selectedMatch.away.slice(
     0,
@@ -181,7 +224,7 @@ export default function Home() {
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="rounded-md border border-[#cdd8c8] bg-white px-3 py-2">
-              Seed feed active
+              {feedLabel}
             </span>
             <span className="rounded-md border border-[#f0c36c] bg-[#fff6d8] px-3 py-2 text-[#6a4b00]">
               No wagering
