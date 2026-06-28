@@ -6,6 +6,11 @@ The app lets a seller pick a World Cup match, create a paid item, enable USDC / 
 
 This is a **fan experience / commerce workflow**, not a betting or wagering product.
 
+## Live Demo
+
+- Public MVP: https://floralsei.github.io/world-cup-fan-cashier/
+- Static GitHub Pages source: `static-demo/index.html`
+
 ## Why This Fits TxODDS
 
 TxODDS / TxLINE provides World Cup data that can make fan commerce time-aware:
